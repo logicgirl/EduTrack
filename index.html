@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Pro App</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI', sans-serif;
+}
+
+body{
+    display:flex;
+    background: linear-gradient(135deg, #eef2ff, #f8fafc);
+    animation: fadeIn 0.8s ease;
+}
+
+/* ANIMATION */
+@keyframes fadeIn{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+}
+
+@keyframes slideIn{
+    from{transform:translateX(-100%);}
+    to{transform:translateX(0);}
+}
+
+/* SIDEBAR */
+.sidebar{
+    width:230px;
+    height:100vh;
+    background: rgba(30,41,59,0.95);
+    backdrop-filter: blur(10px);
+    color:#fff;
+    padding:20px;
+    animation: slideIn 0.5s ease;
+}
+
+.sidebar h2{
+    margin-bottom:20px;
+}
+
+.sidebar button{
+    width:100%;
+    margin:6px 0;
+    padding:12px;
+    border:none;
+    background:rgba(255,255,255,0.1);
+    color:#fff;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.sidebar button:hover{
+    background:#2563eb;
+    transform:translateX(5px);
+}
+
+/* MAIN */
+.main{
+    flex:1;
+    padding:25px;
+}
+
+/* TOPBAR */
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+}
+
+/* CARDS */
+.card{
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(12px);
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.05);
+    margin-bottom:20px;
+    animation: fadeIn 0.6s ease;
+    transition:0.3s;
+}
+
+.card:hover{
+    transform: translateY(-5px) scale(1.01);
+}
+
+/* INPUTS */
+input{
+    padding:12px;
+    margin:5px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    outline:none;
+    transition:0.3s;
+}
+
+input:focus{
+    border-color:#2563eb;
+    box-shadow:0 0 5px rgba(37,99,235,0.3);
+}
+
+/* BUTTON */
+.btn{
+    padding:12px 18px;
+    border:none;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color:#fff;
+    border-radius:8px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.btn:hover{
+    transform: scale(1.05);
+    box-shadow:0 6px 15px rgba(0,0,0,0.1);
+}
+
+/* TABLE */
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    background:#f1f5f9;
+}
+
+th, td{
+    padding:12px;
+    border-bottom:1px solid #eee;
+}
+
+tr:hover{
+    background:#f9fafb;
+}
+
+/* ACTION BUTTONS */
+td button{
+    border:none;
+    padding:6px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* MOBILE */
+@media(max-width:768px){
+    .sidebar{
+        display:none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h2>📘 ClassApp</h2>
+    <div id="classList"></div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="topbar">
+    <h1>Dashboard</h1>
+    <div style="color:gray;">Welcome back 👋</div>
+</div>
+
+<!-- CREATE CLASS -->
+<div class="card">
+    <h3>Create Class</h3>
+    <input type="text" id="className" placeholder="Class name">
+    <button class="btn" onclick="createClass()">Add</button>
+</div>
+
+<!-- ADD STUDENT -->
+<div class="card">
+    <h3>Add Student</h3>
+    <input type="text" id="name" placeholder="Student name">
+    <input type="number" id="grade" placeholder="Grade">
+    <button class="btn" onclick="addStudent()">Add Student</button>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3>Students</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Grade</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<!-- AVERAGE -->
+<div class="card">
+    <h3 id="average">Average: 0</h3>
+</div>
+
+</div>
+
+<script>
+let classes = JSON.parse(localStorage.getItem("classes")) || {};
+let currentClass = null;
+
+function saveData(){
+    localStorage.setItem("classes", JSON.stringify(classes));
+}
+
+function createClass(){
+    let name = document.getElementById("className").value;
+    if(!name) return;
+
+    if(!classes[name]){
+        classes[name] = [];
+        saveData();
+        renderClasses();
+    }
+}
+
+function renderClasses(){
+    let list = document.getElementById("classList");
+    list.innerHTML = "";
+
+    Object.keys(classes).forEach(cls=>{
+        list.innerHTML += `
+        <button onclick="switchClass('${cls}')">${cls}</button>
+        `;
+    });
+}
+
+function switchClass(name){
+    currentClass = name;
+    displayStudents();
+}
+
+function addStudent(){
+    let name = document.getElementById("name").value;
+    let grade = document.getElementById("grade").value;
+
+    if(!currentClass) return alert("Select a class");
+
+    classes[currentClass].push({name, grade:Number(grade)});
+    saveData();
+    displayStudents();
+}
+
+function displayStudents(){
+    if(!currentClass) return;
+
+    let students = classes[currentClass];
+    let table = document.getElementById("tableBody");
+    table.innerHTML = "";
+
+    let total = 0;
+
+    students.forEach((s,i)=>{
+        total += s.grade;
+
+        table.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.grade}</td>
+            <td>
+                <button onclick="editStudent(${i})">✏️</button>
+                <button onclick="deleteStudent(${i})">🗑️</button>
+            </td>
+        </tr>
+        `;
+    });
+
+    let avg = students.length ? (total/students.length).toFixed(2) : 0;
+    document.getElementById("average").innerText = "Average: " + avg;
+}
+
+function deleteStudent(i){
+    classes[currentClass].splice(i,1);
+    saveData();
+    displayStudents();
+}
+
+function editStudent(i){
+    let g = prompt("New grade:");
+    if(g !== null){
+        classes[currentClass][i].grade = Number(g);
+        saveData();
+        displayStudents();
+    }
+}
+
+/* BUTTON CLICK ANIMATION */
+document.addEventListener("click", function(e){
+    if(e.target.tagName === "BUTTON"){
+        e.target.style.transform = "scale(0.95)";
+        setTimeout(()=>{
+            e.target.style.transform = "";
+        },150);
+    }
+});
+
+renderClasses();
+</script>
+
+</body>
+</html>
